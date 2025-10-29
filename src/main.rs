@@ -109,7 +109,7 @@ struct Config {
    #[serde(default)]
    skip:   Skip,
    /// Map `app_id` to actual launch command (e.g.,
-   /// "thorium-discord.com__app-Default" -> "discord-web-app")
+   /// "chrome-example.com__app-Default" -> "example-web-app")
    #[serde(default)]
    launch: HashMap<String, String>,
 }
