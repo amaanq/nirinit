@@ -49,7 +49,10 @@ Import the NixOS module and configure:
 }
 ```
 
-The config file will live in the nix store and its path is specified using the `--config` flag in the systemd service.
+When `settings` contains a launch, skip, or wrapper configuration, the config file
+will live in the Nix store and its path will be passed to nirinit using `--config`.
+If no declarative settings are provided, nirinit reads
+`~/.config/nirinit/config.toml` normally instead.
 
 ### Prebuilt Binaries
 
