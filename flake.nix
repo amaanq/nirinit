@@ -1,6 +1,13 @@
 {
   description = "nirinit";
 
+  nixConfig = {
+    extra-substituters = [ "https://ci.amaanq.com/nix-cache" ];
+    extra-trusted-public-keys = [
+      "ci.amaanq.com-1:nvZpUFAtJsa1V6q0l5SpCHzqDQSBan+ofJ5F6K+Zjv0="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
     fenix = {

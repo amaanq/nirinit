@@ -51,6 +51,13 @@ Import the NixOS module and configure:
 
 The config file will live in the nix store and its path is specified using the `--config` flag in the systemd service.
 
+Pre-built Nix binaries (`x86_64-linux`, `aarch64-linux`) are cached on [ci.amaanq.com](https://ci.amaanq.com) and declared in `flake.nix` `nixConfig`:
+
+```ini
+extra-substituters = https://ci.amaanq.com/nix-cache
+extra-trusted-public-keys = ci.amaanq.com-1:nvZpUFAtJsa1V6q0l5SpCHzqDQSBan+ofJ5F6K+Zjv0=
+```
+
 ### Prebuilt Binaries
 
 Each [release](https://github.com/amaanq/nirinit/releases) has statically linked
