@@ -71,6 +71,10 @@
             config =
               let
                 configFile = (pkgs.formats.toml { }).generate "nirinit-config.toml" cfg.settings;
+                hasDeclarativeSettings =
+                  cfg.settings.launch != { }
+                  || cfg.settings.skip.apps != [ ]
+                  || cfg.settings ? wrapper;
               in
               mkIf cfg.enable {
                 systemd.user.services.nirinit = {
@@ -83,7 +87,9 @@
                   serviceConfig = {
                     Type = "simple";
                     Restart = "always";
-                    ExecStart = "${getExe' cfg.package "nirinit"} --config ${configFile}";
+                    ExecStart =
+                      getExe' cfg.package "nirinit"
+                      + lib.optionalString hasDeclarativeSettings " --config ${configFile}";
                     PrivateTmp = true;
                   };
                 };
