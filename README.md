@@ -5,7 +5,7 @@ and restores your window layout.
 
 ## Features
 
-- Auto-saves session every 5 minutes (configurable)
+- Auto-saves session when windows open, close, or focus changes, plus every 5 minutes (configurable)
 - Restores windows to their workspaces on startup
 - Preserves workspace names, indices, outputs, and window sizes
 - Finds launch commands from installed `.desktop` entries (flatpaks, PWAs, etc.)

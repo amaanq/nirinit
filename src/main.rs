@@ -32,6 +32,7 @@ use misstep::{
 };
 use niri_ipc::{
    Action,
+   Event,
    Reply,
    Request,
    Response,
@@ -79,7 +80,7 @@ struct SessionWindow<'niri> {
    window_size:      Option<(i32, i32)>,
 }
 
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Config {
    #[serde(default)]
@@ -92,7 +93,7 @@ struct Config {
    wrapper: Option<String>,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Clone, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 struct Skip {
    #[serde(default)]
@@ -448,6 +449,67 @@ fn restore_session(config: &Config, session_path: &Path) -> Result<()> {
 
 #[expect(
    clippy::infinite_loop,
+   clippy::rest_pattern_accessible_field,
+   reason = "saves until the service manager kills the process; window event variants are matched \
+             without inspecting fields"
+)]
+fn save_on_window_events(file_path: &Path, config: &Config) {
+   loop {
+      let mut socket = match Socket::connect() {
+         Ok(socket) => socket,
+         Err(err) => {
+            warn!("failed to connect to Niri event stream: {err}");
+            thread::sleep(Duration::from_secs(1));
+            continue;
+         },
+      };
+      let reply = match socket.send(Request::EventStream) {
+         Ok(reply) => reply,
+         Err(err) => {
+            warn!("failed to start Niri event stream: {err}");
+            thread::sleep(Duration::from_secs(1));
+            continue;
+         },
+      };
+      let mut read_event = match reply {
+         Ok(Response::Handled) => socket.read_events(),
+         Ok(_) => {
+            warn!("Niri rejected the event stream request");
+            thread::sleep(Duration::from_secs(1));
+            continue;
+         },
+         Err(err) => {
+            warn!("Niri rejected the event stream request: {err}");
+            thread::sleep(Duration::from_secs(1));
+            continue;
+         },
+      };
+      loop {
+         match read_event() {
+            Ok(
+               Event::WindowOpenedOrChanged { .. }
+               | Event::WindowClosed { .. }
+               | Event::WindowsChanged { .. }
+               | Event::WindowFocusChanged { .. },
+            ) => {
+               thread::sleep(WINDOW_POLL_INTERVAL);
+               if let Err(report) = save_session(file_path, config) {
+                  error!("failed to save session after window event: {report}");
+               }
+            },
+            Ok(_) => {},
+            Err(err) => {
+               warn!("Niri event stream disconnected: {err}");
+               thread::sleep(Duration::from_secs(1));
+               break;
+            },
+         }
+      }
+   }
+}
+
+#[expect(
+   clippy::infinite_loop,
    reason = "saves until the service manager kills the process"
 )]
 fn main() -> Result<()> {
@@ -466,7 +528,20 @@ fn main() -> Result<()> {
 
    let session_path = data_file()?;
    info!("starting nirinit-manager");
+   loop {
+      match Socket::connect() {
+         Ok(_) => break,
+         Err(err) => {
+            warn!("waiting for Niri before restoring session: {err}");
+            thread::sleep(Duration::from_secs(1));
+         },
+      }
+   }
    restore_session(&config, &session_path)?;
+
+   let event_path = session_path.clone();
+   let event_config = config.clone();
+   thread::spawn(move || save_on_window_events(&event_path, &event_config));
 
    info!("starting periodic save (interval: {}s)", args.save_interval);
    loop {
